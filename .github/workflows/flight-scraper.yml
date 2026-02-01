@@ -1,0 +1,45 @@
+name: Flight Deals Scraper
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+jobs:
+  flight-deals:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Set up environment
+        run: |
+          echo "TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}" >> $GITHUB_ENV
+          echo "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" >> $GITHUB_ENV
+          echo "AMADEUS_CLIENT_ID=${{ secrets.AMADEUS_CLIENT_ID }}" >> $GITHUB_ENV
+          echo "AMADEUS_CLIENT_SECRET=${{ secrets.AMADEUS_CLIENT_SECRET }}" >> $GITHUB_ENV
+          echo "SKYSCANNER_API_KEY=${{ secrets.SKYSCANNER_API_KEY }}" >> $GITHUB_ENV
+          mkdir -p data
+          echo "DB_PATH=data/trabot.db" >> $GITHUB_ENV
+
+      - name: Run scheduled search
+        run: |
+          python -m bot.scheduled_search
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scraper-logs
+          path: data/
+          if-no-files-found: ignore
